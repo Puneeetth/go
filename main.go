@@ -2,25 +2,21 @@ package main
 
 import (
 	"fmt"
-	"sync"
-	"time"
+	"net/http"
+	"rate-limiter/limiter"
 )
 
-var counter = 0
-var mutex sync.Mutex
+var bucket = limiter.NewTokenBucket(5, 1)
 
-func increment() {
-	mutex.Lock()
-	counter++
-	mutex.Unlock()
-}
-func handleRequest(id int) {
-	fmt.Println("Handling Request ", id)
-}
-func main() {
-	for i := 0; i < 1000; i++ {
-		go increment()
+func allowHandler(w http.ResponseWriter, r *http.Request) {
+	if bucket.Allow() {
+		fmt.Fprintf(w, "Request Allowed")
+	} else {
+		http.Error(w, "Too Many Requests", http.StatusTooManyRequests)
 	}
-	time.Sleep(time.Second)
-	fmt.Println("Final Counter ", counter)
+}
+
+func main() {
+	http.HandleFunc("/allow", allowHandler)
+	http.ListenAndServe(":8080", nil)
 }

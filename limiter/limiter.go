@@ -35,3 +35,16 @@ func (tb *TokenBucket) refill() {
 		tb.lastReFill = now
 	}
 }
+
+func (tb *TokenBucket) Allow() bool {
+	tb.mutex.Lock()
+	defer tb.mutex.Unlock()
+
+	tb.refill()
+
+	if tb.tokens > 0 {
+		tb.tokens--
+		return true
+	}
+	return false
+}
